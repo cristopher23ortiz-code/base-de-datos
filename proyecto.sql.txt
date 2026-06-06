@@ -1,0 +1,115 @@
+-- 1. Creación de Tablas
+CREATE TABLE usuarios (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(50),
+    apellido VARCHAR(50),
+    email VARCHAR(100) UNIQUE
+);
+
+
+CREATE TABLE cuenta (
+    id SERIAL PRIMARY KEY,
+    usuario_id INT REFERENCES usuarios(id),
+    monto NUMERIC CHECK (monto >= 0)
+);
+
+
+BEGIN;
+
+
+
+-- Resta al usuario origen (ejemplo id=1)
+UPDATE cuenta
+SET monto = monto - 100
+WHERE usuario_id = 1;
+
+ 
+-- Suma al usuario destino (ejemplo id=2)
+UPDATE cuenta
+SET monto = monto + 100
+WHERE usuario_id = 2;
+
+
+COMMIT;
+
+
+-- Sesión 1
+BEGIN;
+UPDATE cuenta
+SET monto = monto - 50
+WHERE usuario_id = 1;
+
+
+
+
+BEGIN;
+UPDATE cuenta
+SET monto = monto + 200
+WHERE usuario_id = 1;
+COMMIT;
+
+
+DO $$
+DECLARE
+    saldo_actual NUMERIC;
+BEGIN
+    -- Obtener saldo del usuario origen (ejemplo id=1)
+    SELECT monto INTO saldo_actual 
+    FROM cuenta 
+    WHERE usuario_id = 1;
+
+    -- Validar fondos
+    IF saldo_actual < 500 THEN
+        RAISE EXCEPTION 'Fondos insuficientes para la transferencia';
+    ELSE
+        -- Transferencia segura
+        UPDATE cuenta SET monto = monto - 500 WHERE usuario_id = 1;
+        UPDATE cuenta SET monto = monto + 500 WHERE usuario_id = 2;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+
+
+SELECT u.id, u.nombre, u.apellido, c.monto
+FROM usuarios u
+JOIN cuenta c ON u.id = c.usuario_id;
+
+
+SELECT u.nombre, u.apellido, c.monto
+FROM usuarios u
+JOIN cuenta c ON u.id = c.usuario_id
+WHERE u.id = 1;
+
+
+
+SELECT u.nombre, u.apellido, c.monto
+FROM usuarios u
+JOIN cuenta c ON u.id = c.usuario_id
+WHERE u.id IN (1,2);
+
+
+
+INSERT INTO usuarios (id, nombre, apellido, email)
+VALUES 
+(1, 'Juan', 'Pérez', 'juan.perez15@gmail.com'),
+(2, 'María', 'Gómez', 'maria.gomez16@gmail.com');
+
+-- Insertar cuentas asociadas a cada usuario
+INSERT INTO cuenta (usuario_id, monto)
+VALUES 
+(1, 1000),  -- Juan con saldo inicial de 1000
+(2, 500);   -- María con saldo inicial de 500
+
+
+
+BEGIN;
+
+
+UPDATE cuenta
+SET monto = monto - 200
+WHERE usuario_id = 1;
+
+
+
+
